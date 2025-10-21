@@ -17,42 +17,48 @@ def stream_interpreter_response(prompt):
 
     # Prepare for assistant's response
     with st.chat_message("assistant"):
-        # Use a container for all parts of the response
-        response_container = st.container()
+        with st.spinner("Processing..."):
+            # Use a container for all parts of the response
+            response_container = st.container()
 
-        text_response = ""
+            text_response = ""
 
-        interpreter_instance = st.session_state.interpreter_instance
+            interpreter_instance = st.session_state.interpreter_instance
 
-        for chunk in interpreter_instance.chat(prompt, stream=True, display=False):
-            # Message chunks for text explanations
-            if chunk.get('type') == 'message' and 'content' in chunk:
-                text_response += chunk['content']
-                response_container.markdown(text_response + "▌")
+        try:
+            for chunk in interpreter_instance.chat(prompt, stream=True, display=False):
+                # Message chunks for text explanations
+                if chunk.get('type') == 'message' and 'content' in chunk:
+                    text_response += chunk['content']
+                    response_container.markdown(text_response + "▌")
 
-            # Code chunks for generated code
-            elif chunk.get('type') == 'code' and 'content' in chunk:
-                code_content = chunk['content']
-                response_container.code(code_content, language='python')
-                text_response += f"\n```python\n{code_content}\n```\n"
+                # Code chunks for generated code
+                elif chunk.get('type') == 'code' and 'content' in chunk:
+                    code_content = chunk['content']
+                    response_container.code(code_content, language='python')
+                    text_response += f"\n```python\n{code_content}\n```\n"
 
-            # Console output chunks
-            elif chunk.get('type') == 'output' and 'content' in chunk:
-                output_content = chunk['content']
-                response_container.text("Output:")
-                response_container.code(output_content, language='bash')
-                text_response += f"\n**Output:**\n```\n{output_content}\n```\n"
+                # Console output chunks
+                elif chunk.get('type') == 'output' and 'content' in chunk:
+                    output_content = chunk['content']
+                    response_container.text("Output:")
+                    response_container.code(output_content, language='bash')
+                    text_response += f"\n**Output:**\n```\n{output_content}\n```\n"
 
-            # Image chunks for visualizations
-            elif chunk.get('type') == 'image' and chunk.get('format') == 'base64.png':
-                image_b64 = chunk['content']
-                try:
-                    image_bytes = base64.b64decode(image_b64)
-                    image = Image.open(BytesIO(image_bytes))
-                    response_container.image(image, caption="Generated Visualization", use_column_width=True)
-                    # We don't add the image to the text history, as it's displayed visually
-                except Exception as e:
-                    response_container.error(f"Error displaying image: {e}")
+                # Image chunks for visualizations
+                elif chunk.get('type') == 'image' and chunk.get('format') == 'base64.png':
+                    image_b64 = chunk['content']
+                    try:
+                        image_bytes = base64.b64decode(image_b64)
+                        image = Image.open(BytesIO(image_bytes))
+                        response_container.image(image, caption="Generated Visualization", use_column_width=True)
+                        # We don't add the image to the text history, as it's displayed visually
+                    except Exception as e:
+                        response_container.error(f"Error displaying image: {e}")
+
+        except Exception as e:
+            text_response = f"An error occurred: {e}"
+            response_container.error(text_response)
 
         # Final update to remove the cursor
         response_container.markdown(text_response)
@@ -61,8 +67,8 @@ def stream_interpreter_response(prompt):
     st.session_state.messages.append({"role": "assistant", "content": text_response})
 
 # --- Page Configuration ---
-st.set_page_config(page_title="Senior Data Analyst Assistant", layout="wide")
-st.title("Senior Data Analyst Assistant")
+st.set_page_config(page_title="AI Data Analyst Assistant", layout="wide")
+st.title("AI Data Analyst Assistant")
 
 # --- Session State Initialization ---
 if "messages" not in st.session_state:
