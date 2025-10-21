@@ -1,0 +1,11 @@
+streamlit
+pandas
+openai
+google-generativeai
+scikit-learn
+matplotlib
+seaborn
+plotly
+openpyxl
+xlrd
+open-interpreter
